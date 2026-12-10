@@ -129,11 +129,26 @@ export function Feed() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  function showNext(postId: string) {
+    const root = scroller.current;
+    if (!root) return;
+    const slides = [...root.querySelectorAll<HTMLElement>("[data-post]")];
+    const index = slides.findIndex((slide) => slide.dataset.post === postId);
+    const next = slides[index + 1];
+    if (!next) return;
+    const top =
+      next.getBoundingClientRect().top -
+      root.getBoundingClientRect().top +
+      root.scrollTop;
+    root.scrollTo({ top, behavior: "smooth" });
+  }
+
   async function vote(post: Post, choice: Choice) {
     if (!user) {
       router.push("/login");
       return;
     }
+    showNext(post.id);
     const previous = posts;
     setPosts((current) =>
       current.map((item) => {
