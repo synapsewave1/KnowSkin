@@ -122,13 +122,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           email: email.trim(),
           password,
           options: {
-          data: { username: handle },
-          emailRedirectTo:
-            typeof window === "undefined" ? undefined : window.location.origin,
-        },
+            data: { username: handle },
+            emailRedirectTo:
+              typeof window === "undefined" ? undefined : window.location.origin,
+          },
         });
         if (error) {
           const message = error.message.toLowerCase();
+          const code = "code" in error ? String(error.code) : "";
+          if (
+            code === "over_email_send_rate_limit" ||
+            message.includes("rate limit")
+          ) {
+            return {
+              error:
+                "Supabase stopped sending signup mail for this hour. In the Supabase dashboard, open Authentication, then Sign In / Providers, and turn off Confirm email. Then submit this form again. You can also wait an hour and use an email that is on your Supabase team.",
+              needsConfirmation: false,
+            };
+          }
+          if (message.includes("not authorized")) {
+            return {
+              error:
+                "Supabase’s built-in mail only sends to addresses on your Supabase team. Use one of those, or turn off Confirm email under Authentication → Sign In / Providers.",
+              needsConfirmation: false,
+            };
+          }
           if (message.includes("already")) {
             return {
               error: "That email is already registered. Log in instead.",
