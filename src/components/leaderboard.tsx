@@ -72,7 +72,7 @@ export function Leaderboard() {
         Ranks
       </h1>
       <p className="mt-2 text-sm leading-6 text-white/55">
-        1 point for every vote that matches the current majority. Ties pay nothing.
+        1 point when your vote matches a claim’s scored answer. Claims without one still pay 1 point for matching the current majority. Ties pay nothing.
       </p>
       {status === "loading" ? (
         <p className="mt-10 text-sm text-white/45">Loading ranks…</p>

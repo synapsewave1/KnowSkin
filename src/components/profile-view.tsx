@@ -186,13 +186,21 @@ function ProfileBody({
           {posts.map((post) => {
             const counts = tally(post.votes);
             const thumb = post.video_path ? videoPublicUrl(post.video_path) : null;
+            const image =
+              post.source_kind === "image" && post.source_url ? post.source_url : null;
             return (
               <li key={post.id}>
                 <Link
                   href={`/?post=${post.id}`}
                   className="relative flex aspect-[3/4] items-end overflow-hidden rounded-lg bg-white/5 p-2"
                 >
-                  {thumb ? (
+                  {image ? (
+                    <img
+                      src={image}
+                      alt=""
+                      className="absolute inset-0 size-full object-cover"
+                    />
+                  ) : thumb ? (
                     <video
                       src={thumb}
                       muted

@@ -26,9 +26,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
             LEGIT or FAKE.
           </p>
           <p className="mt-6 text-sm leading-6 text-white/45">
-            There is no official answer. One point lands when your vote matches
-            the live majority. A tie awards nothing. Community votes are not a
-            diagnosis.
+            Scored claims pay 1 point when your vote matches the answer. Other
+            claims pay 1 point when you match the live majority. A tie awards
+            nothing. Votes are not a diagnosis.
           </p>
         </div>
         <p className="text-xs tracking-[0.18em] text-white/30 uppercase">

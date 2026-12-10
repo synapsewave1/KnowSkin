@@ -2,9 +2,11 @@
 
 Tackling dermatology health misinformation, one scroll at a time.
 
-KnowSkin is a gamified dermatology education platform. People scroll a full-screen feed of claims, vote **LEGIT** or **FAKE**, and earn a point when their vote matches the current strict majority. A tie awards nothing. Points move if the majority changes. Community votes are not a medical diagnosis.
+KnowSkin is a gamified dermatology education platform. People scroll a full-screen feed of claims, vote **LEGIT** or **FAKE**, and earn a point when their vote matches that claim’s scored answer. Claims without a scored answer still pay 1 point for matching the current strict majority. A tie awards nothing. Points on those claims move if the majority changes. Votes are not a medical diagnosis.
 
-Users post a Reddit link, an X link, or a video. Row level security lets anyone read the public feed. Only the signed-in person can publish their posts, cast their vote, and like as themselves.
+The feed opens with three scored sample claims. Each one is misinformation, so **FAKE** is the answer that earns the point. The answer stays hidden until you vote.
+
+Users can also post a Reddit link, an X link, or a video. Those claims have no scored answer until one is set. Row level security lets anyone read the public feed. Only the signed-in person can publish their posts, cast their vote, and like as themselves. A signed-in person cannot set the scored answer on their own post.
 
 ## Accounts
 

@@ -11,6 +11,7 @@ import {
   hostOf,
   normalizePost,
   POST_SELECT,
+  scoredAnswer,
   sourceLabel,
   tally,
   youtubeId,
@@ -260,9 +261,13 @@ function Slide({
   const liked = userId
     ? post.likes.some((like) => like.user_id === userId)
     : false;
-  const point = earnsPoint(mine, counts.majority);
+  const answer = scoredAnswer(post.correct_choice, counts.majority);
+  const point = earnsPoint(mine, answer);
   const videoSrc = post.video_path ? videoPublicUrl(post.video_path) : null;
-  const embed = !videoSrc && post.source_url ? youtubeId(post.source_url) : null;
+  const imageSrc =
+    post.source_kind === "image" && post.source_url ? post.source_url : null;
+  const embed =
+    !videoSrc && !imageSrc && post.source_url ? youtubeId(post.source_url) : null;
 
   useEffect(() => {
     const video = videoRef.current;
@@ -288,8 +293,9 @@ function Slide({
     lastTap.current = now;
   }
 
-  const lean =
-    counts.majority === "legit"
+  const lean = post.correct_choice
+    ? "Scored claim"
+    : counts.majority === "legit"
       ? "Community lean: LEGIT"
       : counts.majority === "fake"
         ? "Community lean: FAKE"
@@ -297,13 +303,20 @@ function Slide({
           ? "No votes yet"
           : "Split vote";
 
-  const pointLine = !mine
-    ? "Call it. A point lands if you match the majority."
-    : counts.majority === null
-      ? "Split. No point until one side leads."
+  const scoredWord = post.correct_choice === "fake" ? "FAKE" : "LEGIT";
+  const pointLine = post.correct_choice
+    ? !mine
+      ? "Call it. 1 point if you match the scored answer."
       : point
-        ? "With the majority. 1 point."
-        : "Against the majority. No point on this one.";
+        ? "Correct. 1 point."
+        : `Missed. This claim is scored ${scoredWord}.`
+    : !mine
+      ? "Call it. A point lands if you match the majority."
+      : counts.majority === null
+        ? "Split. No point until one side leads."
+        : point
+          ? "With the majority. 1 point."
+          : "Against the majority. No point on this one.";
 
   return (
     <article
@@ -321,6 +334,14 @@ function Slide({
           muted={muted}
           preload="metadata"
         />
+      ) : imageSrc ? (
+        <div className="absolute inset-x-0 top-14 bottom-64 flex items-center justify-center px-3">
+          <img
+            src={imageSrc}
+            alt={post.caption}
+            className="max-h-full max-w-full rounded-xl object-contain"
+          />
+        </div>
       ) : embed ? (
         <iframe
           title={post.caption}
@@ -372,7 +393,7 @@ function Slide({
         <span className="text-xs">{post.likes.length}</span>
       </button>
       <div
-        className="absolute inset-x-4 bottom-36 z-10"
+        className="absolute inset-x-4 bottom-36 z-10 pr-12"
         onClick={(event) => event.stopPropagation()}
       >
         <Link
@@ -381,7 +402,7 @@ function Slide({
         >
           @{post.author?.username ?? "member"}
         </Link>
-        {videoSrc || embed ? (
+        {videoSrc || embed || imageSrc ? (
           <p className="mt-1 line-clamp-3 text-sm leading-5 text-white/90">
             {post.caption}
           </p>
@@ -390,7 +411,7 @@ function Slide({
           <span className="rounded-full border border-white/20 px-2 py-0.5">
             {sourceLabel(post.source_kind)}
           </span>
-          {post.source_url ? (
+          {post.source_url && !imageSrc ? (
             <a
               href={post.source_url}
               target="_blank"
