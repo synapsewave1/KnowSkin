@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/components/auth-provider";
 import { getSupabase } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/public";
 import { sourceLabel, type SourceKind } from "@/lib/rules";
 import { cn } from "cn";
 
@@ -29,6 +30,25 @@ export function CreatePost() {
     return (
       <div className="flex h-full items-center justify-center text-sm text-white/50">
         Loading…
+      </div>
+    );
+  }
+
+  if (!isSupabaseConfigured()) {
+    return (
+      <div className="flex h-full flex-col justify-center px-6">
+        <h1 className="font-[family-name:var(--font-display)] text-4xl text-[#f4f0e6]">
+          Sample feed
+        </h1>
+        <p className="mt-3 text-sm leading-6 text-white/60">
+          New posts need the connected backend. The sample claims are already on the home feed.
+        </p>
+        <Link
+          href="/"
+          className="mt-6 inline-flex h-11 items-center justify-center rounded-lg bg-[#f4f0e6] px-4 text-sm font-medium text-black"
+        >
+          Back to the feed
+        </Link>
       </div>
     );
   }

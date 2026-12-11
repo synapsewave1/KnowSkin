@@ -6,7 +6,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { Home, Plus, RotateCcw, Trophy, UserRound } from "lucide-react";
 import { cn } from "cn";
 import { getSupabase } from "@/lib/supabase/client";
-import { RESET_DEMO_EVENT, RESET_DEMO_FLAG } from "@/lib/demo";
+import { isSupabaseConfigured } from "@/lib/supabase/public";
+import { useAuth } from "@/components/auth-provider";
+import { RESET_DEMO_EVENT, RESET_DEMO_FLAG, clearLocalDemo } from "@/lib/demo";
 
 const tabs = [
   { href: "/", label: "Home", icon: Home },
@@ -59,22 +61,38 @@ function NavFallback() {
 function BottomNav() {
   const pathname = usePathname();
   const router = useRouter();
+  const { user } = useAuth();
   const [resetting, setResetting] = useState(false);
   const [resetError, setResetError] = useState(false);
+
+  function restartFeed() {
+    sessionStorage.setItem(RESET_DEMO_FLAG, "1");
+    if (pathname !== "/") router.push("/");
+    window.dispatchEvent(new Event(RESET_DEMO_EVENT));
+  }
 
   async function resetDemo() {
     if (resetting) return;
     setResetting(true);
     setResetError(false);
+    if (!isSupabaseConfigured()) {
+      clearLocalDemo();
+      setResetting(false);
+      restartFeed();
+      return;
+    }
+    if (!user) {
+      setResetting(false);
+      router.push("/login");
+      return;
+    }
     const { error } = await getSupabase().rpc("reset_demo");
     setResetting(false);
     if (error) {
       setResetError(true);
       return;
     }
-    sessionStorage.setItem(RESET_DEMO_FLAG, "1");
-    if (pathname !== "/") router.push("/");
-    window.dispatchEvent(new Event(RESET_DEMO_EVENT));
+    restartFeed();
   }
 
   return (

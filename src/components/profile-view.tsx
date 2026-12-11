@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth-provider";
 import { getSupabase, videoPublicUrl } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/public";
+import { localScore } from "@/lib/demo";
 import { normalizePost, POST_SELECT, tally, type Post } from "@/lib/rules";
 
 export function OwnProfile() {
@@ -80,6 +82,20 @@ function ProfileBody({
   );
 
   useEffect(() => {
+    if (!isSupabaseConfigured()) {
+      const timer = window.setTimeout(() => {
+        if (!isSelf) {
+          setStatus("missing");
+          return;
+        }
+        const score = localScore();
+        setPoints(score.points);
+        setVotesCast(score.votesCast);
+        setPosts([]);
+        setStatus("ready");
+      }, 0);
+      return () => window.clearTimeout(timer);
+    }
     const supabase = getSupabase();
     let active = true;
     async function load() {
@@ -123,7 +139,7 @@ function ProfileBody({
     return () => {
       active = false;
     };
-  }, [username]);
+  }, [isSelf, username]);
 
   if (status === "loading") {
     return (

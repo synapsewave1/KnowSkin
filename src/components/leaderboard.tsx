@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { getSupabase } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/public";
+import { LOCAL_VOTER_ID, RESET_DEMO_EVENT, localScore } from "@/lib/demo";
 
 type Row = {
   userId: string;
@@ -16,6 +18,33 @@ export function Leaderboard() {
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
 
   useEffect(() => {
+    if (!isSupabaseConfigured()) {
+      const timer = window.setTimeout(() => {
+        const score = localScore();
+        setRows(
+          score.votesCast === 0
+            ? []
+            : [
+                {
+                  userId: LOCAL_VOTER_ID,
+                  username: "you",
+                  points: score.points,
+                  votesCast: score.votesCast,
+                },
+              ],
+        );
+        setStatus("ready");
+      }, 0);
+      const onReset = () => {
+        setRows([]);
+        setStatus("ready");
+      };
+      window.addEventListener(RESET_DEMO_EVENT, onReset);
+      return () => {
+        window.clearTimeout(timer);
+        window.removeEventListener(RESET_DEMO_EVENT, onReset);
+      };
+    }
     const supabase = getSupabase();
     let active = true;
     async function load() {
@@ -89,7 +118,7 @@ export function Leaderboard() {
         {rows.map((row, index) => (
           <li key={row.userId}>
             <Link
-              href={`/u/${row.username}`}
+              href={row.userId === LOCAL_VOTER_ID ? "/" : `/u/${row.username}`}
               className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-3"
             >
               <span

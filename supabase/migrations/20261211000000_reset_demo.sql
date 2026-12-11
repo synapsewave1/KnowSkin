@@ -5,9 +5,13 @@ security definer
 set search_path = public
 as $$
 begin
-  delete from public.votes where post_id is not null;
+  if auth.uid() is null then
+    raise exception 'Sign in to reset the demo';
+  end if;
+  delete from public.votes where user_id = auth.uid();
 end;
 $$;
 
 revoke all on function public.reset_demo() from public;
-grant execute on function public.reset_demo() to anon, authenticated;
+revoke all on function public.reset_demo() from anon;
+grant execute on function public.reset_demo() to authenticated;

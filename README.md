@@ -19,7 +19,7 @@ npm install
 npm run dev
 ```
 
-The app talks to the Supabase project at `https://uzpyhpgspkmzvtibvlww.supabase.co`. The public publishable key is the client key. Override it with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` if you point the app at another project.
+Without `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, the feed uses the three sample claims and keeps votes in the browser. Set both variables to connect a Supabase project. The publishable key is a public client key.
 
 ## Stack
 

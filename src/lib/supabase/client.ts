@@ -2,11 +2,18 @@
 
 import { createBrowserClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { supabaseKey, supabaseUrl } from "@/lib/supabase/public";
+import {
+  isSupabaseConfigured,
+  supabaseKey,
+  supabaseUrl,
+} from "@/lib/supabase/public";
 
 let client: SupabaseClient | null = null;
 
 export function getSupabase() {
+  if (!isSupabaseConfigured()) {
+    throw new Error("Supabase is not configured");
+  }
   if (!client) {
     client = createBrowserClient(supabaseUrl, supabaseKey);
   }

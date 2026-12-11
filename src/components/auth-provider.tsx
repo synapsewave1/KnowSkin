@@ -9,6 +9,7 @@ import {
 } from "react";
 import type { User } from "@supabase/supabase-js";
 import { getSupabase } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/public";
 import { passwordOk, usernameOk } from "@/lib/rules";
 
 type AuthContextValue = {
@@ -27,9 +28,16 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+const offlineAccount =
+  "Accounts need the connected backend. You can still vote on the sample claims.";
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const supabase = useMemo(() => getSupabase(), []);
-  const [ready, setReady] = useState(false);
+  const configured = isSupabaseConfigured();
+  const supabase = useMemo(
+    () => (configured ? getSupabase() : null),
+    [configured],
+  );
+  const [ready, setReady] = useState(!configured);
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<{
     id: string;
@@ -39,6 +47,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const profileLoaded = !user || profile?.id === user.id;
 
   useEffect(() => {
+    if (!supabase) return;
     let active = true;
     supabase.auth.getSession().then(({ data }) => {
       if (!active) return;
@@ -56,7 +65,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [supabase]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !supabase) return;
     let active = true;
     const userId = user.id;
     supabase
@@ -81,6 +90,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       username,
       profileLoaded,
       async signIn(email, password) {
+        if (!supabase) return offlineAccount;
         const { error } = await supabase.auth.signInWithPassword({
           email: email.trim(),
           password,
@@ -109,6 +119,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               "Use more than 6 characters, with at least one number and one special character.",
             needsConfirmation: false,
           };
+        }
+        if (!supabase) {
+          return { error: offlineAccount, needsConfirmation: false };
         }
         const { data: existing } = await supabase
           .from("profiles")
@@ -164,6 +177,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         };
       },
       async signOut() {
+        if (!supabase) return;
         await supabase.auth.signOut();
       },
     }),

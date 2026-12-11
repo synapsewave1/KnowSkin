@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Heart } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { getSupabase, videoPublicUrl } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/public";
 import {
   earnsPoint,
   hostOf,
@@ -18,7 +19,14 @@ import {
   type Choice,
   type Post,
 } from "@/lib/rules";
-import { RESET_DEMO_EVENT, RESET_DEMO_FLAG } from "@/lib/demo";
+import {
+  LOCAL_VOTER_ID,
+  RESET_DEMO_EVENT,
+  RESET_DEMO_FLAG,
+  samplePosts,
+  saveLocalVote,
+  toggleLocalLike,
+} from "@/lib/demo";
 import { cn } from "cn";
 
 export function FeedFallback() {
@@ -30,7 +38,7 @@ export function FeedFallback() {
 }
 
 export function Feed() {
-  const supabase = getSupabase();
+  const configured = isSupabaseConfigured();
   const { user } = useAuth();
   const router = useRouter();
   const search = useSearchParams();
@@ -42,6 +50,12 @@ export function Feed() {
   const [activeId, setActiveId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    if (!configured) {
+      setPosts(samplePosts());
+      setStatus("ready");
+      return;
+    }
+    const supabase = getSupabase();
     const { data, error } = await supabase
       .from("posts")
       .select(POST_SELECT)
@@ -53,12 +67,16 @@ export function Feed() {
     }
     setPosts((data ?? []).map((row) => normalizePost(row)));
     setStatus("ready");
-  }, [supabase]);
+  }, [configured]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
       void load();
     }, 0);
+    if (!configured) {
+      return () => window.clearTimeout(timer);
+    }
+    const supabase = getSupabase();
     const channel = supabase
       .channel("knowskin-feed")
       .on(
@@ -81,7 +99,7 @@ export function Feed() {
       window.clearTimeout(timer);
       void supabase.removeChannel(channel);
     };
-  }, [load, supabase]);
+  }, [configured, load]);
 
   const scrollToFirst = useCallback((behavior: ScrollBehavior = "smooth") => {
     const root = scroller.current;
@@ -169,10 +187,17 @@ export function Feed() {
   }
 
   async function vote(post: Post, choice: Choice) {
+    if (!configured) {
+      showNext(post.id);
+      saveLocalVote(post.id, choice);
+      setPosts(samplePosts());
+      return;
+    }
     if (!user) {
       router.push("/login");
       return;
     }
+    const supabase = getSupabase();
     showNext(post.id);
     const previous = posts;
     setPosts((current) =>
@@ -191,10 +216,16 @@ export function Feed() {
   }
 
   async function toggleLike(post: Post) {
+    if (!configured) {
+      toggleLocalLike(post.id);
+      setPosts(samplePosts());
+      return;
+    }
     if (!user) {
       router.push("/login");
       return;
     }
+    const supabase = getSupabase();
     const liked = post.likes.some((like) => like.user_id === user.id);
     const previous = posts;
     setPosts((current) =>
@@ -266,7 +297,7 @@ export function Feed() {
           post={post}
           active={activeId === post.id}
           muted={muted}
-          userId={user?.id ?? null}
+          userId={user?.id ?? (configured ? null : LOCAL_VOTER_ID)}
           onToggleMute={() => setMuted((value) => !value)}
           onVote={(choice) => void vote(post, choice)}
           onLike={() => void toggleLike(post)}

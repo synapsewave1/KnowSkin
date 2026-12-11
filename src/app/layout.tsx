@@ -22,7 +22,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "KnowSkin",
   description:
-    "A full-screen feed of dermatology claims. Vote LEGIT or FAKE and earn a point when you match the majority.",
+    "KnowSkin is a scrolling feed that challenges dermatology misinformation. Vote LEGIT or FAKE. On the sample claims, FAKE is the scored answer and earns 1 point.",
 };
 
 export const viewport: Viewport = {
