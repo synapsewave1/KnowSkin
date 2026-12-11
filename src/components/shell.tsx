@@ -1,10 +1,12 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Home, Plus, Trophy, UserRound } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { Home, Plus, RotateCcw, Trophy, UserRound } from "lucide-react";
 import { cn } from "cn";
+import { getSupabase } from "@/lib/supabase/client";
+import { RESET_DEMO_EVENT, RESET_DEMO_FLAG } from "@/lib/demo";
 
 const tabs = [
   { href: "/", label: "Home", icon: Home },
@@ -56,6 +58,25 @@ function NavFallback() {
 
 function BottomNav() {
   const pathname = usePathname();
+  const router = useRouter();
+  const [resetting, setResetting] = useState(false);
+  const [resetError, setResetError] = useState(false);
+
+  async function resetDemo() {
+    if (resetting) return;
+    setResetting(true);
+    setResetError(false);
+    const { error } = await getSupabase().rpc("reset_demo");
+    setResetting(false);
+    if (error) {
+      setResetError(true);
+      return;
+    }
+    sessionStorage.setItem(RESET_DEMO_FLAG, "1");
+    if (pathname !== "/") router.push("/");
+    window.dispatchEvent(new Event(RESET_DEMO_EVENT));
+  }
+
   return (
     <nav className="absolute inset-x-0 bottom-0 z-30 flex h-[calc(4.25rem+env(safe-area-inset-bottom))] items-start border-t border-white/10 bg-black/90 px-2 pt-2 backdrop-blur-md pb-[env(safe-area-inset-bottom)]">
           {tabs.map((tab) => {
@@ -94,6 +115,16 @@ function BottomNav() {
               </Link>
             );
           })}
+          <button
+            type="button"
+            onClick={() => void resetDemo()}
+            disabled={resetting}
+            aria-label="Reset demo"
+            className="flex flex-1 flex-col items-center gap-1 pt-1 text-[10px] tracking-wide text-white/45 disabled:opacity-50"
+          >
+            <RotateCcw className={cn("size-6", resetting && "animate-spin")} strokeWidth={1.7} />
+            {resetError ? "Failed" : "Reset"}
+          </button>
         </nav>
   );
 }

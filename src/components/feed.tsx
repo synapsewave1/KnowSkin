@@ -18,6 +18,7 @@ import {
   type Choice,
   type Post,
 } from "@/lib/rules";
+import { RESET_DEMO_EVENT, RESET_DEMO_FLAG } from "@/lib/demo";
 import { cn } from "cn";
 
 export function FeedFallback() {
@@ -82,8 +83,32 @@ export function Feed() {
     };
   }, [load, supabase]);
 
+  const scrollToFirst = useCallback((behavior: ScrollBehavior = "smooth") => {
+    const root = scroller.current;
+    if (!root) return;
+    root.scrollTo({ top: 0, behavior });
+  }, []);
+
+  useEffect(() => {
+    if (status !== "ready") return;
+    if (sessionStorage.getItem(RESET_DEMO_FLAG) !== "1") return;
+    sessionStorage.removeItem(RESET_DEMO_FLAG);
+    scrollToFirst("auto");
+  }, [scrollToFirst, status]);
+
+  useEffect(() => {
+    const onReset = () => {
+      sessionStorage.removeItem(RESET_DEMO_FLAG);
+      scrollToFirst("smooth");
+      void load();
+    };
+    window.addEventListener(RESET_DEMO_EVENT, onReset);
+    return () => window.removeEventListener(RESET_DEMO_EVENT, onReset);
+  }, [load, scrollToFirst]);
+
   useEffect(() => {
     if (!focusId || status !== "ready") return;
+    if (sessionStorage.getItem(RESET_DEMO_FLAG) === "1") return;
     const node = scroller.current?.querySelector<HTMLElement>(
       `[data-post="${focusId}"]`,
     );
